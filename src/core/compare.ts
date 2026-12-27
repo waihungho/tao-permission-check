@@ -1,5 +1,5 @@
 import { networkNameFor } from "./networks.ts";
-import { FULL_CONTROL, fromLines, powersOf, ruleFor } from "./powers.ts";
+import { FULL_CONTROL, fromLines, meaningOf, powersOf, ruleFor } from "./powers.ts";
 import { callListName } from "./read.ts";
 import type { Check, Power, Report } from "./types.ts";
 
@@ -223,8 +223,7 @@ function withPowers(key: string, detail: string, lists: Record<string, string[]>
 
 function callChange(line: string): CallChange {
   const [[call, limit]] = [...fromLines([line])] as [[string, string | null]];
-  const rule = ruleFor(call);
-  return { call, ...(limit === null ? {} : { limit }), meaning: rule?.label ?? null, kind: rule?.kind ?? "unknown" };
+  return { call, ...(limit === null ? {} : { limit }), meaning: meaningOf(call), kind: ruleFor(call)?.kind ?? "unknown" };
 }
 
 /** Compares the call lists behind every permission that was there before and still is. */

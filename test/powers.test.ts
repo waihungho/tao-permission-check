@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { address, FakeChain, read, value } from "./fake-chain.ts";
 import { Chain } from "../src/core/chain.ts";
-import { describe, readFilters, ruleFor, RULES, through } from "../src/core/powers.ts";
+import { describe, meaningOf, powersOf as powersFrom, readFilters, ruleFor, RULES, through } from "../src/core/powers.ts";
 
 const A = address(2);
 
@@ -115,4 +115,19 @@ test("acting through a delegate needs both permissions, and keeps every limit", 
   const inner = new Map([["x.send", "under 1 TAO per call"], ["x.burn", null]]);
   assert.equal(through(new Map([["x.send", null]]), inner), null, "without Proxy.proxy nothing passes");
   assert.deepEqual(through(new Map([["Proxy.proxy", null], ["x.send", null]]), inner), new Map([["x.send", "under 1 TAO per call"]]));
+});
+
+test("a call is described by what it does itself, not by the other calls of its power", () => {
+  const label = (...calls: string[]) => powersFrom(new Map(calls.map((c) => [`SubtensorModule.${c}`, null]))).map((p) => p.label);
+  const [lock, buyAndLock] = ["Lock stake so it cannot be freely sold, or change such a lock", "Spend TAO on new stake and lock it, so it cannot be freely sold"];
+  assert.equal(meaningOf("SubtensorModule.add_stake_and_lock"), buyAndLock);
+  assert.deepEqual(label("add_stake_and_lock"), [buyAndLock]);
+  assert.deepEqual(label("lock_stake"), [lock]);
+  assert.deepEqual(label("add_stake_and_lock", "lock_stake"), [`${lock}; spend TAO on new stake and lock it, so it cannot be freely sold`]);
+  assert.deepEqual(label("add_stake_burn"), ["Spend TAO on new stake and burn it for good"]);
+  assert.equal(meaningOf("SubtensorModule.something_new"), null);
+});
+
+test("words of its own are only given to calls that the rule lists", () => {
+  for (const r of RULES) for (const call of Object.keys(r.exact ?? {})) assert.ok(r.calls.includes(call), call);
 });

@@ -2,7 +2,7 @@
 // changed what an existing Staking permission allows. Read-only. Run: npm run prove
 import { Chain } from "../src/core/chain.ts";
 import { NETWORKS } from "../src/core/networks.ts";
-import { readFilters, ruleFor, toLines } from "../src/core/powers.ts";
+import { meaningOf, readFilters, toLines } from "../src/core/powers.ts";
 import { connectToAny } from "../src/core/rpc.ts";
 
 const ARCHIVE = ["wss://archive.chain.opentensor.ai:443", "wss://bittensor-finney.api.onfinality.io/public-ws"];
@@ -25,7 +25,7 @@ try {
     const after = await stakingAt(block);
     console.log(`\n${title}`);
     for (const x of [before, after]) console.log(`  block ${x.block}, ${x.time}, runtime ${x.runtime}: Staking allows ${x.calls.length} calls\n    ${x.hash}`);
-    const line = (mark: string, call: string) => console.log(`  ${mark} ${call}  (${ruleFor(call)?.label ?? "no plain words"})`);
+    const line = (mark: string, call: string) => console.log(`  ${mark} ${call}  (${meaningOf(call) ?? "no plain words"})`);
     after.calls.filter((c) => !before.calls.includes(c)).forEach((c) => line("+", c));
     before.calls.filter((c) => !after.calls.includes(c)).forEach((c) => line("-", c));
     console.log(`  Source change: ${SOURCE}${commit}`);

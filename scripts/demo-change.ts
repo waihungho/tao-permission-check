@@ -32,7 +32,7 @@ console.log("The wallet is invented. The call lists in steps 1 and 2 are real: B
 console.log("To read them from the chain yourself, run: npm run prove");
 try {
   await step("1. You approve a delegate that can trade your stake, and save that", real(508, 9_750_432), "save", WALLET);
-  await step("2. Bittensor upgrades to runtime 509. You sign nothing, but Staking can now also lock your stake", real(509), "check");
+  await step("2. Bittensor upgrades to runtime 509. You sign nothing, but Staking can now also buy stake and lock it", real(509), "check");
   await step("3. Without an upgrade, the check passes", real(508, 9_750_432), "check");
   await step("Now saved again, on the current runtime", before(), "save", WALLET);
   await step("4. Someone adds a NonTransfer delegate", before().grants([helper, "Staking"], [stranger, "NonTransfer"]), "check");

@@ -4,14 +4,14 @@
 
 **[Open the web page](https://waihungho.github.io/tao-permission-check/)** · [Source code](https://github.com/waihungho/tao-permission-check)
 
-This happened on 18 December 2026. If you had given a staking service the `Staking` permission, runtime 509 could let that service lock your stake too:
+This happened on 18 December 2026. If you had given a staking service the `Staking` permission, runtime 509 also let that service spend your TAO on new stake and lock it:
 
 ```text
 THE CHAIN CHANGED THE Staking PERMISSION (runtime 508 to 509)
   Nobody signed anything in your wallet. This permission was already given:
     5C7L…kqWt may act as Staking, delay 0 blocks
   It can now also make these calls:
-    + SubtensorModule.add_stake_and_lock  Lock stake, so it cannot be freely sold
+    + SubtensorModule.add_stake_and_lock  Spend TAO on new stake and lock it, so it cannot be freely sold
 ```
 
 (Shortened. The wallet is invented; the call lists are real.) Runtime 601 took the call away three days later.
@@ -33,6 +33,8 @@ It reads public chain data only: no key, no wallet connection, no account. There
 | Before | 9,750,432 | 508 | 21 | |
 | `add_stake_and_lock` added | 9,750,433 | 509 | 22 | [3491597](https://github.com/RaoFoundation/subtensor/commit/34915976f9ea052687c3560dbd269a2fd27f7d65) |
 | `add_stake_and_lock` removed | 9,773,892 | 601 | 21 | [96f98a8](https://github.com/RaoFoundation/subtensor/commit/96f98a8f9ea374736819c64d3388ebbdc3282b19) |
+
+`add_stake_and_lock` spends the wallet's TAO on new stake and locks what it bought. It does not lock stake the wallet already had. (`Staking` could already lock stake or TAO as a miner's collateral, which is a separate power, and still can.)
 
 A [later source comment](https://github.com/RaoFoundation/subtensor/commit/050dbb0154f4336054d08db73379d6bf183e781e) says `Staking` "must not lock stake". We do not know of anyone who was harmed. The point is that a permission name stayed the same while its meaning changed.
 

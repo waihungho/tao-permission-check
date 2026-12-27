@@ -22,7 +22,17 @@ const BLOCKED_UNLESS_FULL = new Set([
 /** The call a delegate needs in order to act through a wallet that is itself a delegate. */
 const ACT_AS_DELEGATE = "Proxy.proxy";
 
-type Rule = { id: string; label: string; kind: Power["kind"]; calls: string[]; /** Also covers every call of this pallet. */ pallet?: string };
+type Rule = {
+  id: string;
+  /** Must be true for every call below it, except those in `exact`. */
+  label: string;
+  kind: Power["kind"];
+  calls: string[];
+  /** Calls that need words of their own. They stay in this rule, so the change check decides as before. */
+  exact?: Record<string, string>;
+  /** Also covers every call of this pallet. */
+  pallet?: string;
+};
 const sub = (...names: string[]) => names.map((n) => `SubtensorModule.${n}`);
 
 /** What a permitted call means in plain words. Calls not listed here are still counted and compared. */
@@ -32,28 +42,30 @@ export const RULES: readonly Rule[] = [
   { id: "move-wallet", kind: "send", label: "Move the whole wallet to a new key", calls: sub("swap_coldkey", "swap_coldkey_announced") },
   { id: "send-gamma", kind: "send", label: "Send gamma credits to another wallet", calls: sub("transfer_gamma") },
   { id: "run-evm", kind: "send", label: "Run Ethereum contracts with this wallet's TAO", calls: ["EVM.call", "EVM.create", "EVM.create2"] },
-  { id: "crowdloan", kind: "send", label: "Put TAO into crowdloans", calls: ["Crowdloan.create", "Crowdloan.contribute", "Crowdloan.finalize"] },
+  { id: "crowdloan", kind: "send", label: "Put TAO into crowdloans, or finish one this wallet created", calls: ["Crowdloan.create", "Crowdloan.contribute", "Crowdloan.finalize"] },
   { id: "approve-orders", kind: "destroy", label: "Approve standing limit orders", calls: ["LimitOrders.authorize_order"] },
-  { id: "burn-stake", kind: "destroy", label: "Burn or recycle stake for good", calls: sub("burn_alpha", "recycle_alpha", "add_stake_burn") },
+  { id: "burn-stake", kind: "destroy", label: "Burn or recycle stake for good", calls: sub("burn_alpha", "recycle_alpha", "add_stake_burn"),
+    exact: { "SubtensorModule.add_stake_burn": "Spend TAO on new stake and burn it for good" } },
   { id: "burn-tao", kind: "destroy", label: "Burn TAO for good", calls: ["Balances.burn"] },
-  { id: "create-subnet", kind: "destroy", label: "Spend TAO to create a subnet", calls: sub("register_network", "register_network_with_identity", "register_leased_network") },
+  { id: "create-subnet", kind: "destroy", label: "Spend TAO or crowdloan money to create a subnet", calls: sub("register_network", "register_network_with_identity", "register_leased_network") },
   { id: "register-miner", kind: "destroy", label: "Spend TAO to register a miner", calls: sub("burned_register", "register", "register_limit") },
   { id: "register-root", kind: "destroy", label: "Spend TAO to register on the root network", calls: sub("root_register") },
   { id: "pay-commitment", kind: "destroy", label: "Pay to publish a miner's commitment", calls: ["Commitments.set_commitment_to"] },
-  { id: "lend", kind: "destroy", label: "Open loans that put stake at risk", calls: ["Lending.open_short", "Lending.open_short_with_root_stake", "Lending.open_long", "Lending.open_buy_long"] },
+  { id: "lend", kind: "destroy", label: "Open loans that put TAO or stake at risk", calls: ["Lending.open_short", "Lending.open_short_with_root_stake", "Lending.open_long", "Lending.open_buy_long"] },
   { id: "run-contracts", kind: "destroy", label: "Run smart contracts that can spend TAO", calls: ["Contracts.call", "Contracts.instantiate", "Contracts.instantiate_with_code", "Contracts.call_old_weight", "Contracts.instantiate_old_weight", "Contracts.instantiate_with_code_old_weight"] },
   { id: "buy-gamma", kind: "destroy", label: "Burn TAO or stake for gamma credits", calls: sub("mint_gamma", "mint_gamma_with_stake") },
   { id: "assign-gamma", kind: "destroy", label: "Choose which hotkey may spend gamma credits, and how much", calls: sub("deposit_gamma", "withdraw_gamma", "move_gamma", "set_gamma_deposit_daily_spend_cap") },
   { id: "spend-gamma", kind: "destroy", label: "Spend gamma credits", calls: sub("spend_gamma") },
   { id: "manage-all-delegates", kind: "operate", label: "Remove every delegate, or close a keyless account", calls: ["Proxy.remove_proxies", "Proxy.kill_pure", "Proxy.kill_safe_pure"] },
   { id: "manage-delegates", kind: "operate", label: "Add or remove delegates (only as strong as itself or weaker)", calls: ["Proxy.add_proxy", "Proxy.remove_proxy"] },
-  { id: "trade-stake", kind: "operate", label: "Add, remove and move stake", calls: sub("add_stake", "add_stake_limit", "remove_stake", "remove_stake_limit", "remove_stake_full_limit", "unstake_all", "unstake_all_alpha", "move_stake", "move_stake_limit", "swap_stake", "swap_stake_limit", "stake_into_basket", "redeem_basket") },
-  { id: "lock-stake", kind: "operate", label: "Lock stake, so it cannot be freely sold", calls: sub("lock_stake", "move_lock", "set_perpetual_lock", "add_stake_and_lock") },
-  { id: "lock-collateral", kind: "operate", label: "Lock stake as a miner's collateral", calls: sub("add_collateral", "set_min_collateral") },
+  { id: "trade-stake", kind: "operate", label: "Add, remove and move stake, also in validator baskets", calls: sub("add_stake", "add_stake_limit", "remove_stake", "remove_stake_limit", "remove_stake_full_limit", "unstake_all", "unstake_all_alpha", "move_stake", "move_stake_limit", "swap_stake", "swap_stake_limit", "stake_into_basket", "redeem_basket") },
+  { id: "lock-stake", kind: "operate", label: "Lock stake so it cannot be freely sold, or change such a lock", calls: sub("lock_stake", "move_lock", "set_perpetual_lock", "add_stake_and_lock"),
+    exact: { "SubtensorModule.add_stake_and_lock": "Spend TAO on new stake and lock it, so it cannot be freely sold" } },
+  { id: "lock-collateral", kind: "operate", label: "Lock stake or TAO as a miner's collateral, or set its minimum", calls: sub("add_collateral", "set_min_collateral") },
   { id: "claim-root", kind: "operate", label: "Claim root rewards", calls: sub("claim_root", "claim_root_with_hotkey") },
   { id: "trade-basket", kind: "operate", label: "Trade a validator's basket", calls: sub("swap_basket", "swap_basket_many") },
   { id: "replace-hotkey", kind: "operate", label: "Replace a hotkey", calls: sub("swap_hotkey", "swap_hotkey_v2") },
-  { id: "set-child-hotkeys", kind: "operate", label: "Give a hotkey's stake weight to child hotkeys", calls: sub("set_children", "set_childkey_take") },
+  { id: "set-child-hotkeys", kind: "operate", label: "Give a hotkey's stake weight to child hotkeys, or set the child hotkey fee", calls: sub("set_children", "set_childkey_take") },
   { id: "set-weights", kind: "operate", label: "Set validator weights", calls: sub("set_weights", "set_mechanism_weights", "batch_set_weights", "commit_weights", "batch_commit_weights", "commit_mechanism_weights", "commit_crv3_mechanism_weights", "commit_timelocked_weights", "commit_timelocked_mechanism_weights", "set_mechanism_weights_for", "commit_mechanism_weights_for", "commit_timelocked_mechanism_weights_for") },
   { id: "share-weights", kind: "operate", label: "Let another key set validator weights", calls: sub("set_mech_weight_delegate") },
   { id: "serve", kind: "operate", label: "Change where a miner or validator is reached", calls: sub("serve_axon", "serve_axon_tls", "serve_prometheus") },
@@ -71,12 +83,25 @@ const RULE_OF = new Map(RULES.flatMap((rule) => rule.calls.map((call) => [call, 
 /** The rule that explains one call in plain words, if this tool has one. */
 export const ruleFor = (call: string): Rule | undefined => RULE_OF.get(call) ?? RULES.find((rule) => rule.pallet === call.split(".")[0]);
 
+/** One call in plain words, or null if this tool has none. */
+export function meaningOf(call: string): string | null {
+  const rule = ruleFor(call);
+  return rule ? rule.exact?.[call] ?? rule.label : null;
+}
+
+/** Names only what the held calls can do, so one call never borrows the words of another. */
+function labelOf(rule: Rule, held: readonly string[]): string {
+  const own = Object.entries(rule.exact ?? {}).filter(([call]) => held.includes(call)).map(([, words]) => words);
+  const all = held.length > own.length ? [rule.label, ...own] : own;
+  return all.map((x, i) => (i ? x[0]!.toLowerCase() + x.slice(1) : x)).join("; ");
+}
+
 export function powersOf(calls: CallList): Power[] {
   return RULES.flatMap((rule): Power[] => {
     const held = [...calls.keys()].filter((c) => ruleFor(c) === rule);
     if (!held.length) return [];
     const limits = held.map((c) => calls.get(c) ?? null);
-    const power: Power = { id: rule.id, label: rule.label, kind: rule.kind };
+    const power: Power = { id: rule.id, label: labelOf(rule, held), kind: rule.kind };
     // One call without a limit makes the whole power unlimited.
     if (limits.every((l) => l !== null)) power.limit = [...new Set(limits)].join(" or ");
     return [power];

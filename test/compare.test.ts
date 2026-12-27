@@ -72,7 +72,7 @@ test("a chain upgrade that adds a power names the calls, the holders and what wa
   const [x] = c.ruleChanges;
   assert.equal(x!.permission, "Staking");
   assert.match(x!.heldBy.join(), new RegExp(`^${A} may act as Staking`));
-  assert.ok(x!.approved.includes("Add, remove and move stake"));
+  assert.ok(x!.approved.includes("Add, remove and move stake, also in validator baskets"));
   assert.deepEqual(x!.added.map((y) => [y.call, y.meaning, y.kind]), [
     ["Balances.transfer_all", "Send TAO to anyone", "send"],
     ["SubtensorModule.burn_alpha", "Burn or recycle stake for good", "destroy"],
@@ -98,6 +98,12 @@ test("a call within a power the delegate already has is shown, but does not fail
   }
 });
 
+test("a call with words of its own still belongs to its power, so it does not fail where that power was already held", async () => {
+  const c = await between(base().allow("Staking", "SubtensorModule.lock_stake"), base().allow("Staking", "SubtensorModule.lock_stake", "SubtensorModule.add_stake_and_lock"));
+  assert.deepEqual([c.result, c.ruleChanges[0]!.newPowers], ["unchanged", []]);
+  assert.deepEqual(c.ruleChanges[0]!.added.map((x) => x.meaning), ["Spend TAO on new stake and lock it, so it cannot be freely sold"]);
+});
+
 test("a power that the chain takes away fails, and says so", async () => {
   const c = await between(base(), base().forbid("Staking", "SubtensorModule.claim_root", "SubtensorModule.claim_root_with_hotkey"));
   assert.deepEqual([c.result, c.ruleChanges[0]!.newPowers, c.ruleChanges[0]!.lostPowers], ["changed", [], ["Claim root rewards"]]);
@@ -110,12 +116,12 @@ test("a limit that the chain lifts is a new power", async () => {
   assert.deepEqual([c.ruleChanges[0]!.newPowers, c.ruleChanges[0]!.lostPowers], [["Send TAO to anyone"], []]);
 });
 
-test("real case: runtime 509 let Staking lock stake, and runtime 601 took that away again", async () => {
+test("real case: runtime 509 let Staking buy stake and lock it, and runtime 601 took that away again", async () => {
   const at = (n: number) => new FakeChain().grants([A, "Staking"]).rules("Staking", history.runtimes.find((r) => r.runtime === n)!.staking);
   const up = await between(at(508), at(509));
-  assert.deepEqual([up.result, up.ruleChanges[0]!.added.map((c) => c.call), up.ruleChanges[0]!.newPowers], ["changed", ["SubtensorModule.add_stake_and_lock"], ["Lock stake, so it cannot be freely sold"]]);
+  assert.deepEqual([up.result, up.ruleChanges[0]!.added.map((c) => c.call), up.ruleChanges[0]!.newPowers], ["changed", ["SubtensorModule.add_stake_and_lock"], ["Spend TAO on new stake and lock it, so it cannot be freely sold"]]);
   const down = await between(at(600), at(601));
-  assert.deepEqual([down.result, down.ruleChanges[0]!.lostPowers], ["changed", ["Lock stake, so it cannot be freely sold"]]);
+  assert.deepEqual([down.result, down.ruleChanges[0]!.lostPowers], ["changed", ["Spend TAO on new stake and lock it, so it cannot be freely sold"]]);
   assert.equal((await between(at(601), at(602))).result, "unchanged", "redeem_basket is one more way to trade stake");
 });
 
