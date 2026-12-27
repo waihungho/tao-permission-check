@@ -1,6 +1,6 @@
 {
   "name": "tao-permission-check",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Shows and tracks who can act for a Bittensor wallet, read from the chain's own permission rules.",
   "license": "MIT",

@@ -91,7 +91,7 @@ It can be hosted anywhere that serves files over HTTPS. The browser talks to the
 
 ### GitHub Actions
 
-Follow the steps at the top of [examples/github-actions.yml](examples/github-actions.yml). It uses `waihungho/tao-permission-check@v0.1.0`. The saved file holds full addresses, so in a public repository it shows which wallet you watch. Addresses in the log are shortened by default.
+Follow the steps at the top of [examples/github-actions.yml](examples/github-actions.yml). It uses `waihungho/tao-permission-check@v0.1.1`. The saved file holds full addresses, so in a public repository it shows which wallet you watch. Addresses in the log are shortened by default.
 
 ### Exit codes
 

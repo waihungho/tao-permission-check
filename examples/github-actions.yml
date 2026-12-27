@@ -30,6 +30,6 @@ jobs:
         with:
           node-version: 24
       # For more safety, use the full id of a commit you have read instead of the tag.
-      - uses: waihungho/tao-permission-check@v0.1.0
+      - uses: waihungho/tao-permission-check@v0.1.1
         with:
           file: wallet-permissions.json
