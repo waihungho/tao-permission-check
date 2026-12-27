@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src wss://entrypoint-finney.opentensor.ai:443 wss://bittensor-finney.api.onfinality.io wss://test.finney.opentensor.ai:443; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="See who can act for a Bittensor wallet and what they can really do. Reads public chain data only.">
+<title>TAO Permission Check</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <p class="name">TAO Permission Check</p>
+  <h1>Who can act for this wallet?</h1>
+  <p>Paste a public Bittensor address. You will see who else can use the wallet and what the chain lets them do. No key or wallet connection is needed.</p>
+</header>
+<main>
+  <form id="form" novalidate>
+    <label for="address">Wallet address (coldkey)</label>
+    <input id="address" name="address" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="5…" aria-describedby="problem">
+    <p id="problem" class="problem" role="alert"></p>
+    <div class="row">
+      <label for="network">Network</label>
+      <select id="network" name="network"><option value="finney">Main network</option><option value="test">Test network</option></select>
+      <button id="go">Check wallet</button>
+    </div>
+    <p class="hint">Never type a recovery phrase or private key here, or on any other page that offers to check a wallet.</p>
+  </form>
+  <p id="status" class="status" role="status"></p>
+  <noscript><p class="problem">This page needs JavaScript to read the chain from your browser.</p></noscript>
+  <div id="output"></div>
+</main>
+<aside aria-labelledby="limits-title">
+  <h2 id="limits-title">What this cannot tell you</h2>
+  <ul id="limits"></ul>
+  <h2>Privacy</h2>
+  <p>Your browser asks a public Bittensor node directly. That node can see your internet address and the wallet you check. This page has no tracking and keeps nothing.</p>
+  <h2>For developers</h2>
+  <p>The same checks run as a command that saves a wallet's permissions and fails your build when they change. <a href="https://github.com/waihungho/tao-permission-check">Source code</a></p>
+  <p><a href="THIRD-PARTY-NOTICES.txt">Licences of the open-source code in this page</a></p>
+</aside>
+</body>
+</html>

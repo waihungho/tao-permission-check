@@ -1,0 +1,35 @@
+# Fails when a wallet's permissions change, or when a chain upgrade changes what they allow.
+#
+# 1. Run:
+#      git clone https://github.com/waihungho/tao-permission-check.git
+#      cd tao-permission-check
+#      npm ci && npm run build
+#      node dist/cli.js save <address> --file wallet-permissions.json
+# 2. Read wallet-permissions.json, then commit it to your own repository.
+# 3. Copy this file there as .github/workflows/wallet-permissions.yml.
+# When a change is one you accept, repeat steps 1 and 2.
+name: Wallet permissions
+
+on:
+  schedule:
+    - cron: "17 */6 * * *" # every six hours
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # For more safety, use the full id of a commit you have read instead of the tag.
+      - uses: waihungho/tao-permission-check@v0.1.0
+        with:
+          file: wallet-permissions.json

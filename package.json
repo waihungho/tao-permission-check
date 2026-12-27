@@ -1,0 +1,44 @@
+{
+  "name": "tao-permission-check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows and tracks who can act for a Bittensor wallet, read from the chain's own permission rules.",
+  "license": "MIT",
+  "homepage": "https://waihungho.github.io/tao-permission-check/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/waihungho/tao-permission-check.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "tao-permission-check": "dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "action.yml"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=2 --test-reporter=spec \"test/*.test.ts\"",
+    "test:live": "node --test --test-concurrency=2 --test-reporter=spec \"test/live/*.live.ts\"",
+    "check": "npm run typecheck && npm run build && npm test",
+    "demo": "node scripts/demo-change.ts",
+    "prove": "node scripts/prove-upgrade.ts"
+  },
+  "dependencies": {
+    "@polkadot-api/metadata-builders": "0.15.4",
+    "@polkadot-api/substrate-bindings": "0.21.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}
